@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beeline — 오늘 뭐 먹지?</title>
+  <meta name="description" content="직장인 점심 고민 끝! 포크가 가리키는 방향으로 주변 맛집을 찾아주는 앱, Beeline. 취향 추천, 랜덤 찾기, AI 칼로리 계산까지." />
+  <meta name="keywords" content="직장인 점심, 오늘 뭐 먹지, 주변 맛집, 점심 추천 앱, 맛집 앱, 랜덤 식당, 칼로리 계산 앱, 식당 찾기, Beeline" />
+  <meta property="og:title" content="Beeline — 오늘 뭐 먹지?" />
+  <meta property="og:description" content="포크가 이끄는 대로 따라가면 오늘의 맛집이 나타납니다." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://dracula0707.github.io/beeline" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f0f0f;
+      --surface:   #1a1a1a;
+      --border:    #2a2a2a;
+      --orange:    #FF6B35;
+      --purple:    #7B5EE8;
+      --yellow:    #D4E040;
+      --text:      #f0f0f0;
+      --muted:     #888;
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-body:    'Noto Sans KR', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      background: rgba(15,15,15,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--orange);
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--text); }
+    .nav-cta {
+      background: var(--orange);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 0.5rem 1.25rem;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+    .nav-cta:hover { opacity: 0.85; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 7rem 1.5rem 4rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 배경 음식 아이콘 격자 */
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(12, 1fr);
+      opacity: 0.07;
+      pointer-events: none;
+    }
+    .hero-bg span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--orange);
+      margin-bottom: 1.25rem;
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 7vw, 5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 0.5rem;
+    }
+    .hero h1 em {
+      font-style: normal;
+      color: var(--orange);
+    }
+
+    /* 포크 시그니처 애니메이션 */
+    .fork-wrap {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      margin: 2rem auto;
+    }
+    .fork-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px solid var(--yellow);
+      animation: pulse-ring 2.4s ease-in-out infinite;
+    }
+    .fork-ring-2 {
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(212,224,64,0.3);
+      animation: pulse-ring 2.4s ease-in-out infinite 0.4s;
+    }
+    .fork-emoji {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      animation: fork-rotate 6s ease-in-out infinite;
+      transform-origin: center;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.06); opacity: 0.6; }
+    }
+    @keyframes fork-rotate {
+      0%   { transform: rotate(-30deg); }
+      30%  { transform: rotate(45deg); }
+      60%  { transform: rotate(10deg); }
+      100% { transform: rotate(-30deg); }
+    }
+
+    .hero-sub {
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      color: var(--muted);
+      max-width: 480px;
+      margin: 0 auto 2rem;
+    }
+    .hero-sub strong { color: var(--text); }
+
+    .hero-btns {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--orange);
+      color: #fff;
+      border-radius: 999px;
+      padding: 0.85rem 2rem;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); opacity: 0.9; }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: transparent;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 0.85rem 2rem;
+      font-weight: 600;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: border-color 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--orange); }
+
+    /* ── PROBLEM ── */
+    .problem {
+      padding: 5rem 1.5rem;
+      text-align: center;
+      border-top: 1px solid var(--border);
+    }
+    .problem p {
+      font-size: clamp(1.3rem, 3vw, 1.8rem);
+      font-weight: 600;
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+    .problem p em {
+      font-style: normal;
+      color: var(--orange);
+    }
+
+    /* ── FEATURES ── */
+    .features {
+      padding: 5rem 1.5rem;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--purple);
+      margin-bottom: 0.75rem;
+    }
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 700;
+      margin-bottom: 3rem;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .feature-card:hover {
+      border-color: var(--orange);
+      transform: translateY(-3px);
+    }
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+    .feature-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+    .feature-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── HOW ── */
+    .how {
+      padding: 5rem 1.5rem;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .how-inner {
+      max-width: 700px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .how-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin-top: 3rem;
+      text-align: left;
+    }
+    .how-step {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+      position: relative;
+    }
+    .how-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 1.1rem;
+      top: 2.8rem;
+      bottom: -1.5rem;
+      width: 1px;
+      background: var(--border);
+    }
+    .step-dot {
+      flex-shrink: 0;
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 50%;
+      background: var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 0.15rem;
+    }
+    .step-content { padding-bottom: 2.5rem; }
+    .step-content h4 {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+    }
+    .step-content p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* ── WHO ── */
+    .who {
+      padding: 5rem 1.5rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 2rem;
+    }
+    .tag {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.5rem 1.1rem;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .tag.highlight {
+      background: rgba(255,107,53,0.12);
+      border-color: var(--orange);
+      color: var(--orange);
+      font-weight: 600;
+    }
+
+    /* ── CTA ── */
+    .cta-section {
+      padding: 6rem 1.5rem;
+      text-align: center;
+      background: linear-gradient(180deg, var(--bg) 0%, #1a0f0a 100%);
+    }
+    .cta-section h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+    .cta-section h2 em {
+      font-style: normal;
+      color: var(--orange);
+    }
+    .cta-section p {
+      color: var(--muted);
+      margin-bottom: 2rem;
+      font-size: 1.05rem;
+    }
+    .store-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: #fff;
+      color: #111;
+      border-radius: 14px;
+      padding: 0.85rem 1.75rem;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    .store-badge:hover { transform: translateY(-2px); opacity: 0.9; }
+    .store-badge svg { width: 24px; height: 24px; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem 1.5rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      nav { padding: 0.875rem 1.25rem; }
+      .hero { padding: 6rem 1.25rem 3rem; }
+      .fork-wrap { width: 110px; height: 110px; }
+      .fork-emoji { font-size: 2.8rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fork-emoji, .fork-ring, .fork-ring-2 { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#">🍴 <span>Beeline</span></a>
+  <a class="nav-cta"
+     href="https://play.google.com/store/apps/details?id=com.mydracula.beeline"
+     target="_blank" rel="noopener">무료 다운로드</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <!-- 배경 음식 아이콘 -->
+  <div class="hero-bg" aria-hidden="true">
+    <span>🍜</span><span>🍺</span><span>☕</span><span>🍕</span><span>🍣</span><span>🥗</span><span>🍔</span><span>🍰</span>
+    <span>🥩</span><span>🍱</span><span>🍦</span><span>🥐</span><span>🍛</span><span>🍤</span><span>🥟</span><span>🍩</span>
+    <span>🍜</span><span>🍺</span><span>☕</span><span>🍕</span><span>🍣</span><span>🥗</span><span>🍔</span><span>🍰</span>
+    <span>🥩</span><span>🍱</span><span>🍦</span><span>🥐</span><span>🍛</span><span>🍤</span><span>🥟</span><span>🍩</span>
+    <span>🍜</span><span>🍺</span><span>☕</span><span>🍕</span><span>🍣</span><span>🥗</span><span>🍔</span><span>🍰</span>
+    <span>🥩</span><span>🍱</span><span>🍦</span><span>🥐</span><span>🍛</span><span>🍤</span><span>🥟</span><span>🍩</span>
+    <span>🍜</span><span>🍺</span><span>☕</span><span>🍕</span><span>🍣</span><span>🥗</span><span>🍔</span><span>🍰</span>
+    <span>🥩</span><span>🍱</span><span>🍦</span><span>🥐</span><span>🍛</span><span>🍤</span><span>🥟</span><span>🍩</span>
+    <span>🍜</span><span>🍺</span><span>☕</span><span>🍕</span><span>🍣</span><span>🥗</span><span>🍔</span><span>🍰</span>
+    <span>🥩</span><span>🍱</span><span>🍦</span><span>🥐</span><span>🍛</span><span>🍤</span><span>🥟</span><span>🍩</span>
+    <span>🍜</span><span>🍺</span><span>☕</span><span>🍕</span><span>🍣</span><span>🥗</span><span>🍔</span><span>🍰</span>
+    <span>🥩</span><span>🍱</span><span>🍦</span><span>🥐</span><span>🍛</span><span>🍤</span><span>🥟</span><span>🍩</span>
+  </div>
+
+  <p class="hero-eyebrow">직장인 점심 고민 해결 앱</p>
+  <h1>오늘 뭐 먹지?<br><em>포크한테 맡겨봐.</em></h1>
+
+  <!-- 포크 애니메이션 -->
+  <div class="fork-wrap" aria-hidden="true">
+    <div class="fork-ring"></div>
+    <div class="fork-ring-2"></div>
+    <div class="fork-emoji">🍴</div>
+  </div>
+
+  <p class="hero-sub">
+    포크가 가리키는 방향으로 걸어가면<br>
+    <strong>오늘의 맛집이 나타납니다.</strong>
+  </p>
+
+  <div class="hero-btns">
+    <a class="btn-primary"
+       href="https://play.google.com/store/apps/details?id=com.mydracula.beeline"
+       target="_blank" rel="noopener">
+      ▶ Google Play 다운로드
+    </a>
+    <a class="btn-secondary" href="#features">기능 보기</a>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section class="problem">
+  <p>
+    매일 점심시간,<br>
+    <em>"오늘 뭐 먹지?"</em> 고민하는 데<br>
+    10분을 쓰고 있지 않나요?
+  </p>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <p class="section-label">핵심 기능</p>
+  <h2 class="section-title">결정 장애 끝. 포크가 대신 골라줍니다.</h2>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🍚</div>
+      <h3>가게 찾기</h3>
+      <p>내 취향을 학습해서 쓸수록 딱 맞는 주변 식당을 추천합니다. 점심시간 10분, 고민 없이 바로 출발.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎲</div>
+      <h3>랜덤 찾기</h3>
+      <p>목적지 모른 채 포크가 이끄는 방향으로 걷다 보면 — 도착해서야 가게 이름이 공개됩니다. 매일 같은 식당이 지겨울 때.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📡</div>
+      <h3>포크 네비게이션</h3>
+      <p>지도 없이 포크 방향 하나로 목적지까지 안내합니다. GPS + IMU 센서로 실내에서도 방향을 잃지 않습니다.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📷</div>
+      <h3>AI 칼로리 계산</h3>
+      <p>도착한 식당에서 음식 사진을 찍으면 AI가 칼로리를 즉시 분석합니다. 다이어트 중인 직장인에게 딱 맞습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how">
+  <div class="how-inner">
+    <p class="section-label">사용 방법</p>
+    <h2 class="section-title">세 번의 탭으로 점심 해결</h2>
+    <div class="how-steps">
+      <div class="how-step">
+        <div class="step-dot">1</div>
+        <div class="step-content">
+          <h4>앱 열기</h4>
+          <p>현재 위치를 자동으로 인식합니다. 별도 설정 없이 바로 시작.</p>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="step-dot">2</div>
+        <div class="step-content">
+          <h4>가게 찾기 또는 랜덤 찾기 선택</h4>
+          <p>취향 기반 추천은 가게 찾기, 오늘 기분에 맡기고 싶다면 랜덤 찾기.</p>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="step-dot">3</div>
+        <div class="step-content">
+          <h4>포크가 가리키는 방향으로 걷기</h4>
+          <p>지도 없이 포크 방향만 따라가면 됩니다. 도착하면 오늘의 맛집 공개.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHO -->
+<section class="who">
+  <p class="section-label">이런 분께 추천합니다</p>
+  <h2 class="section-title">점심 고민, 혼자 하지 마세요.</h2>
+  <div class="tag-list">
+    <span class="tag highlight">매일 점심 메뉴 고민하는 직장인</span>
+    <span class="tag">혼밥할 때 어디 갈지 모르겠는 분</span>
+    <span class="tag">항상 같은 식당만 가는 분</span>
+    <span class="tag highlight">새로 이사한 동네 맛집을 모르는 분</span>
+    <span class="tag">데이트 코스 정하기 귀찮은 커플</span>
+    <span class="tag">다이어트 중에 칼로리가 걱정되는 분</span>
+    <span class="tag highlight">퇴근 후 한잔할 곳 고민되는 분</span>
+    <span class="tag">색다른 맛집 발견이 즐거운 분</span>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>지금 바로 시작하세요.<br><em>포크가 기다리고 있습니다.</em></h2>
+  <p>무료 다운로드 · Android</p>
+  <a class="store-badge"
+     href="https://play.google.com/store/apps/details?id=com.mydracula.beeline"
+     target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M3.18 23.76c.32.18.68.24 1.04.18L14.54 12 4.22.06C3.86 0 3.5.06 3.18.24 2.5.62 2.06 1.36 2.06 2.2v19.6c0 .84.44 1.58 1.12 1.96z" fill="#EA4335"/>
+      <path d="M21.16 10.22l-3.06-1.72-3.56 3.5 3.56 3.5 3.1-1.74c.88-.5.88-1.04 0-1.54z" fill="#FBBC04"/>
+      <path d="M4.22.06l10.32 11.94 3.56-3.5L5.26-.54C4.9-.74 4.52-.7 4.22.06z" fill="#4285F4"/>
+      <path d="M4.22 23.94l13.88-8.22-3.56-3.5L4.22 23.94z" fill="#34A853"/>
+    </svg>
+    Google Play에서 다운로드
+  </a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 Beeline · <a href="mailto:dracula0707@gmail.com" style="color:var(--muted)">문의하기</a></p>
+</footer>
+
+</body>
+</html>
